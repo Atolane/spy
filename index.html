@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#d42a22">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spy">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>Spy – jeu de l'intrus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: soirée entre amis, complice et nerveuse, un peu polar.
+   IDEA: une carte d'agent secret qu'on se passe sous la table.
+   PICTURE: l'agent au chapeau dont les yeux scrutent la tablée ; la carte blanche du mot secret.
+   COLOUR and TYPE: rouge alarme plein cadre, cartes noires, papier blanc, accent bleu glacier ; Archivo Black + Archivo.
+   LAYOUT: une colonne de téléphone, gros boutons, feuilles qui montent du bas. */
+:root{color-scheme:dark;--red:#d42a22;--deep:#9c1812;--card:#1c1011;--ink:#fff;--pi:#1c1011;--sky:#9be3ff;--mut:#f6c9c4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--red);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+h1,h2,h3,.big{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+#app{max-width:560px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(48px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.scr{display:none}.scr.on{display:block}
+button{font:inherit;color:inherit;min-height:44px;border-radius:12px;border:0;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.box{background:var(--card);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 6px 0 rgba(0,0,0,.22)}
+.box h2{font-size:18px;margin-bottom:10px}
+.hint{color:var(--mut);font-size:14px;margin:8px 0 0}
+.btn{background:#fff;color:var(--pi);font-weight:700;padding:0 18px}
+.main{width:100%;min-height:60px;font-family:"Archivo Black",sans-serif;font-size:20px;background:#fff;color:var(--red);box-shadow:0 6px 0 var(--deep);margin-top:8px}
+.ghost{background:rgba(255,255,255,.12);color:#fff;padding:0 14px;font-weight:600}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:rgba(255,255,255,.1);padding:0 12px;font-size:15px;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--sky);color:#0b1d26}
+.chip small{opacity:.7;font-size:13px}
+input,textarea{font:inherit;font-size:16px;border-radius:12px;border:0;padding:11px 12px;width:100%;background:#fff;color:var(--pi)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(255,255,255,.08);padding:4px;border-radius:14px}
+.seg button{background:transparent;color:#fff;padding:8px 10px;text-align:left;font-size:14px;line-height:1.3}
+.seg button b{display:block;font-size:16px}
+.seg button.on{background:#fff;color:var(--pi)}
+.stamp{display:inline-block;border:3px solid currentColor;padding:2px 10px;transform:rotate(-5deg);font-family:"Archivo Black",sans-serif;border-radius:6px;font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<style>
+.welcome{min-height:calc(100vh - 64px);display:flex;flex-direction:column;justify-content:center;text-align:center;gap:6px}
+.welcome svg{width:min(260px,70vw);margin:0 auto}
+.welcome h1{font-size:clamp(80px,26vw,120px);letter-spacing:-2px}
+.welcome p{color:var(--mut);margin:0 auto 18px;max-width:30ch;font-size:17px}
+.prog{height:8px;border-radius:8px;background:rgba(0,0,0,.25);overflow:hidden;margin:4px 0 22px}
+.prog i{display:block;height:100%;background:#fff;border-radius:8px;transition:width .25s}
+.st{display:none;min-height:55vh}.st.on{display:block;animation:in .25s ease-out}
+@keyframes in{from{opacity:0;transform:translateX(24px)}}
+.st h2.q{font-size:clamp(32px,9vw,44px);margin-bottom:6px}
+.st .sub{color:var(--mut);margin:0 0 18px}
+.opt{display:block;width:100%;text-align:left;background:var(--card);color:#fff;padding:16px 18px;border-radius:18px;margin-bottom:12px;box-shadow:0 6px 0 rgba(0,0,0,.22);line-height:1.35}
+.opt b{display:block;font-family:"Archivo Black",sans-serif;font-weight:400;font-size:22px;margin-bottom:4px}
+.opt.on{background:#fff;color:var(--pi);box-shadow:0 6px 0 var(--deep)}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tgrid .opt{margin:0;text-align:center}
+.bigstep{display:flex;align-items:center;justify-content:center;gap:22px;margin:10px 0}
+.bigstep button{width:64px;min-height:64px;border-radius:50%;background:#fff;color:var(--pi);font-size:30px;font-weight:700}
+.bigstep output{font-family:"Archivo Black",sans-serif;font-size:88px;line-height:1;min-width:70px;text-align:center}
+.pl .chip{background:#fff;color:var(--pi);padding:0 4px 0 12px;font-weight:600}
+.pl .chip button{min-height:36px;min-width:36px;background:transparent;font-size:20px;line-height:1;color:var(--red)}
+.tog{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sw{width:58px;min-height:34px;border-radius:20px;background:rgba(255,255,255,.2);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-checked=true]{background:var(--sky)}.sw[aria-checked=true]::after{left:28px}
+.links{display:flex;gap:8px;justify-content:center;margin-top:14px}
+.nav{position:sticky;bottom:0;padding:14px 0 max(16px,env(safe-area-inset-bottom));background:linear-gradient(rgba(212,42,34,0),var(--red) 35%)}
+.recap li{align-items:center}.recap li span{display:block}.recap small{color:var(--mut);display:block;font-size:13px}
+.recap button{min-height:40px;padding:0 12px;font-size:14px}
+.pup{animation:look 6s ease-in-out infinite}
+@keyframes look{0%,30%{transform:translateX(0)}38%,55%{transform:translateX(-5px)}63%,85%{transform:translateX(5px)}93%,100%{transform:translateX(0)}}
+</style>
+<section id="home" class="scr on">
+  <div class="welcome">
+    <svg viewBox="0 0 200 175" aria-hidden="true">
+      <ellipse cx="100" cy="164" rx="74" ry="9" fill="rgba(0,0,0,.28)"/>
+      <path d="M36 162 Q40 112 72 100 L128 100 Q160 112 164 162 Z" fill="#1c1011"/>
+      <path d="M100 162 L100 112" stroke="rgba(255,255,255,.12)" stroke-width="2"/>
+      <path d="M64 104 L100 128 L78 92 Z" fill="#2e1c1d"/><path d="M136 104 L100 128 L122 92 Z" fill="#2e1c1d"/>
+      <rect x="70" y="66" width="60" height="32" rx="10" fill="#0d0708"/>
+      <g class="pup"><ellipse cx="88" cy="81" rx="8" ry="7" fill="#fff"/><ellipse cx="112" cy="81" rx="8" ry="7" fill="#fff"/>
+      <circle cx="89" cy="82" r="3.4" fill="#1c1011"/><circle cx="113" cy="82" r="3.4" fill="#1c1011"/></g>
+      <path d="M60 100 L76 86 L82 100 Z M140 100 L124 86 L118 100 Z" fill="#1c1011"/>
+      <ellipse cx="100" cy="66" rx="66" ry="11" fill="#1c1011"/>
+      <path d="M66 64 Q68 26 86 24 Q100 32 114 24 Q132 26 134 64 Z" fill="#1c1011"/>
+      <path d="M68 52 L132 52 L133 62 L67 62 Z" fill="#9be3ff"/>
+      <path d="M86 26 Q100 33 114 26" stroke="rgba(255,255,255,.18)" stroke-width="2" fill="none"/>
+    </svg>
+    <h1>Spy</h1>
+    <p>Tout le monde a le même mot… sauf l'intrus. Un seul téléphone, à se passer de main en main.</p>
+    <button class="main" data-a="play">Jouer</button>
+    <div class="links"><button class="ghost" data-a="rules">Règles</button><button class="ghost" data-a="scores">Scores</button></div>
+  </div>
+</section>
+
+<section id="setup" class="scr">
+  <div class="top"><button class="ghost" data-a="sprev">← Retour</button><span class="hint" id="snum" style="margin:0"></span></div>
+  <div class="prog"><i id="pbar"></i></div>
+
+  <div class="st" data-st="0">
+    <h2 class="q">Qui joue ?</h2>
+    <p class="sub">Ajoute les joueurs dans l'ordre où le téléphone va tourner. Minimum 3.</p>
+    <form id="addf" class="row" autocomplete="off">
+      <input id="pname" maxlength="18" placeholder="Prénom du joueur" aria-label="Prénom du joueur" style="flex:1">
+      <button class="btn" type="submit">Ajouter</button>
+    </form>
+    <h3 id="pcount" style="font-size:18px;margin:20px 0 10px"></h3>
+    <div id="plist" class="chips pl"></div>
+  </div>
+
+  <div class="st" data-st="1">
+    <h2 class="q">Quel mode ?</h2>
+    <p class="sub">Choisis comment l'intrus joue.</p>
+    <div id="mode">
+      <button class="opt" data-mode="uc"><b>Undercover</b>L'intrus reçoit un mot proche de celui des autres et ne sait pas qu'il est l'intrus.</button>
+      <button class="opt" data-mode="spy"><b>Espion</b>L'intrus sait qu'il est espion. Il ne voit que le thème et doit deviner le mot.</button>
+    </div>
+  </div>
+
+  <div class="st" data-st="2">
+    <h2 class="q" id="iq">Combien d'intrus ?</h2>
+    <p class="sub" id="civn"></p>
+    <div class="bigstep"><button data-a="minus" aria-label="Moins">−</button><output id="nuc">1</output><button data-a="plus" aria-label="Plus">+</button></div>
+    <p class="hint" id="ilabel" style="text-align:center;margin:0 0 22px"></p>
+    <div class="box tog" id="wrow"><span><b style="font-size:18px">Ajouter un Mr White</b><br><span class="hint" style="margin:0">Il n'a aucun mot. S'il est éliminé, il peut gagner en devinant celui des civils.</span></span>
+      <button class="sw" id="white" role="switch" aria-checked="false" aria-label="Mr White"></button></div>
+  </div>
+
+  <div class="st" data-st="3">
+    <h2 class="q">Quels thèmes ?</h2>
+    <p class="sub" id="wcount"></p>
+    <div class="row" style="margin-bottom:14px"><button class="ghost" data-a="all">Tout sélectionner</button><button class="ghost" data-a="none">Aucun</button></div>
+    <div id="themes" class="chips"></div>
+    <button class="ghost" data-a="custom" style="margin-top:16px;width:100%">+ Ajouter mes propres mots</button>
+  </div>
+
+  <div class="st" data-st="4">
+    <h2 class="q">Temps de débat ?</h2>
+    <p class="sub">Un chrono pour chaque tour de discussion avant le vote.</p>
+    <div class="tgrid" id="timer">
+      <button class="opt" data-t="0"><b>Sans</b>chrono</button><button class="opt" data-t="60"><b>1 min</b>éclair</button>
+      <button class="opt" data-t="120"><b>2 min</b>rapide</button><button class="opt" data-t="180"><b>3 min</b>classique</button>
+      <button class="opt" data-t="300"><b>5 min</b>tranquille</button><button class="opt" data-t="420"><b>7 min</b>longue enquête</button>
+    </div>
+  </div>
+
+  <div class="st" data-st="5">
+    <h2 class="q">Tout est prêt</h2>
+    <p class="sub">Vérifie la mission avant de distribuer les rôles.</p>
+    <div class="box"><ul class="rl recap" id="recap"></ul></div>
+  </div>
+
+  <div class="nav"><button class="main" id="snext" data-a="snext">Suivant</button><p class="hint" id="gomsg" style="text-align:center"></p></div>
+</section>
+
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.top .k{font-family:"Archivo Black",sans-serif;font-size:22px}
+.pass{text-align:center;margin:18px 0}
+.pass p{margin:0 0 4px;color:var(--mut)}
+.pass h2{font-size:clamp(36px,11vw,52px);overflow-wrap:anywhere}
+.secret{width:100%;min-height:320px;background:#fff;color:var(--pi);border-radius:24px;display:grid;place-items:center;text-align:center;padding:24px;box-shadow:0 10px 0 var(--deep);margin:8px 0 22px}
+.secret .lab{font-size:15px;color:#6b5556;margin:0 0 6px}
+.secret .w{font-family:"Archivo Black",sans-serif;font-size:clamp(34px,10vw,54px);line-height:1.05;overflow-wrap:anywhere;color:var(--pi)}
+.secret .stamp{color:var(--red);margin-bottom:14px}
+.secret svg{width:110px;margin-bottom:8px}
+</style>
+<section id="deal" class="scr">
+  <div class="top"><span class="k">Spy</span><span id="dnum" class="hint" style="margin:0"></span></div>
+  <div class="pass"><p>Passe le téléphone à</p><h2 id="dname"></h2></div>
+  <button class="secret" id="card" aria-live="polite"></button>
+  <button class="main" id="dnext" data-a="next" disabled>Cacher et passer</button>
+</section>
+
+<style>
+.clock{font-family:"Archivo Black",sans-serif;font-size:clamp(56px,18vw,84px);text-align:center;line-height:1;font-variant-numeric:tabular-nums}
+.clock.end{color:var(--sky)}
+.order{list-style:none;margin:0;padding:0;counter-reset:o}
+.order li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.1);font-weight:600;font-size:17px}
+.order li::before{counter-increment:o;content:counter(o);width:30px;height:30px;border-radius:50%;background:#fff;color:var(--pi);display:grid;place-items:center;font-size:14px;flex:none}
+.order li.first::before{background:var(--sky)}
+.order li.dead{opacity:.45;text-decoration:line-through}
+.order li.dead::before{content:"✕";counter-increment:none}
+.order li span{margin-left:auto;font-size:13px;font-weight:400;color:var(--mut);text-decoration:none}
+</style>
+<section id="play" class="scr">
+  <div class="top"><span class="k" id="rnd">Tour 1</span><button class="ghost" data-a="quit">Menu</button></div>
+  <div class="box" style="text-align:center">
+    <h2 id="starter" style="font-size:24px;margin:0"></h2>
+    <p class="hint">Chacun dit un mot ou une courte phrase en rapport avec son mot, sans le prononcer. Puis on débat.</p>
+  </div>
+  <div class="box" id="tbox">
+    <div class="clock" id="clock">3:00</div>
+    <div class="row" style="justify-content:center;margin-top:10px"><button class="btn" data-a="tgo" id="tgo">Lancer</button><button class="ghost" data-a="treset">Remettre</button></div>
+  </div>
+  <div class="box"><h2>Ordre de parole</h2><ol class="order" id="order"></ol></div>
+  <button class="main" data-a="tovote">Passer au vote</button>
+  <div class="links"><button class="ghost" data-a="peek">Revoir mon mot</button><button class="ghost" data-a="rules">Règles</button></div>
+</section>
+
+<style>
+.vg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.vg button{background:#fff;color:var(--pi);min-height:76px;font-weight:700;font-size:18px;padding:8px;overflow-wrap:anywhere;box-shadow:0 5px 0 var(--deep)}
+</style>
+<section id="vote" class="scr">
+  <div class="top"><span class="k">Vote</span><button class="ghost" data-a="back">Retour au débat</button></div>
+  <h2 style="font-size:32px;margin:6px 0 4px">Qui éliminez-vous ?</h2>
+  <p class="hint" style="margin:0 0 16px">Votez à main levée, puis touchez le joueur qui a le plus de voix.</p>
+  <div class="vg" id="vg"></div>
+</section>
+
+<style>
+.res{text-align:center;padding:18px 0 6px}
+.res h2{font-size:clamp(36px,11vw,54px)}
+.res p{color:var(--mut);margin:8px 0 0}
+.words{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.words div{background:#fff;color:var(--pi);border-radius:14px;padding:12px}
+.words small{display:block;color:#6b5556;font-size:13px}
+.words b{font-family:"Archivo Black",sans-serif;font-weight:400;font-size:22px;overflow-wrap:anywhere}
+.rl{list-style:none;padding:0;margin:0}
+.rl li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.rl li b{white-space:nowrap}
+.tag{font-size:13px;padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.12);white-space:nowrap}
+.tag.x{background:var(--sky);color:#0b1d26}
+</style>
+<section id="end" class="scr">
+  <div class="res"><span class="stamp" style="color:#fff">Dossier clos</span><h2 id="wtitle" style="margin-top:12px"></h2><p id="wsub"></p></div>
+  <div class="box"><h2>Les mots</h2><div class="words" id="ewords"></div></div>
+  <div class="box"><h2>Les rôles</h2><ul class="rl" id="eroles"></ul></div>
+  <div class="box"><h2>Scores</h2><ul class="rl" id="escores"></ul></div>
+  <button class="main" data-a="replay">Rejouer avec les mêmes</button>
+  <div class="links"><button class="ghost" data-a="home">Menu</button></div>
+</section>
+</div>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(12,4,5,.62);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sheet[hidden]{display:none}
+.sbox{background:var(--card);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:22px 18px max(30px,env(safe-area-inset-bottom));max-height:88vh;overflow:auto;animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sbox h3{font-size:26px;margin-bottom:8px}
+.sbox p,.sbox li{color:#f3e4e2}
+.sbox ul{padding-left:20px}
+.acts{display:flex;gap:8px;margin-top:16px}.acts button{flex:1}
+.who{font-family:"Archivo Black",sans-serif;font-size:40px;color:var(--sky);margin:6px 0}
+</style>
+<div class="sheet" id="sh" hidden><div class="sbox" id="sbox" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+const DATA=[
+["Nourriture","Pizza/Quiche|Croissant/Pain au chocolat|Hamburger/Sandwich|Frites/Chips|Crêpe/Gaufre|Sushi/Maki|Fromage/Beurre|Spaghetti/Tagliatelles|Raclette/Fondue|Tacos/Kebab|Omelette/Œuf au plat|Soupe/Bouillon|Salade/Taboulé|Couscous/Paella|Lasagnes/Gratin|Hot-dog/Croque-monsieur|Riz/Pâtes|Ketchup/Mayonnaise|Burrito/Fajitas|Saucisson/Jambon"],
+["Desserts","Chocolat/Caramel|Glace/Sorbet|Macaron/Meringue|Tiramisu/Mousse au chocolat|Cookie/Brownie|Donut/Beignet|Bonbon/Chewing-gum|Tarte aux pommes/Crumble|Éclair/Religieuse|Crème brûlée/Flan|Barbe à papa/Pomme d'amour|Nutella/Confiture|Muffin/Cupcake|Miel/Sirop d'érable|Mille-feuille/Paris-Brest|Pancake/Brioche|Bûche de Noël/Galette des rois|Cheesecake/Fondant|Chantilly/Crème anglaise"],
+["Fruits et légumes","Pomme/Poire|Orange/Mandarine|Fraise/Framboise|Banane/Mangue|Citron/Pamplemousse|Cerise/Raisin|Ananas/Noix de coco|Pastèque/Melon|Tomate/Poivron|Carotte/Navet|Courgette/Concombre|Pomme de terre/Patate douce|Brocoli/Chou-fleur|Avocat/Kiwi|Oignon/Ail|Champignon/Truffe|Pêche/Abricot|Épinard/Laitue|Myrtille/Cassis|Maïs/Petits pois"],
+["Boissons","Café/Thé|Coca/Pepsi|Jus d'orange/Jus de pomme|Bière/Cidre|Vin rouge/Vin blanc|Champagne/Prosecco|Eau gazeuse/Limonade|Chocolat chaud/Cappuccino|Smoothie/Milkshake|Mojito/Caïpirinha|Whisky/Rhum|Ice tea/Soda|Expresso/Latte|Diabolo/Sirop de menthe|Tisane/Bouillon|Sangria/Punch|Kombucha/Kéfir|Vodka/Gin|Spritz/Pastis"],
+["Animaux","Chien/Loup|Chat/Lynx|Lion/Tigre|Éléphant/Rhinocéros|Dauphin/Requin|Cheval/Âne|Aigle/Faucon|Lapin/Lièvre|Souris/Hamster|Crocodile/Alligator|Abeille/Guêpe|Papillon/Libellule|Pingouin/Manchot|Singe/Gorille|Vache/Chèvre|Grenouille/Crapaud|Serpent/Lézard|Hibou/Chouette|Ours/Panda|Girafe/Zèbre|Baleine/Orque|Renard/Raton laveur|Poule/Canard|Escargot/Limace"],
+["Métiers","Médecin/Infirmier|Pompier/Policier|Boulanger/Pâtissier|Professeur/Directeur|Avocat/Juge|Pilote/Hôtesse de l'air|Coiffeur/Barbier|Plombier/Électricien|Cuisinier/Serveur|Dentiste/Chirurgien|Journaliste/Photographe|Architecte/Ingénieur|Vétérinaire/Fermier|Astronaute/Pilote de chasse|Acteur/Chanteur|Facteur/Livreur|Banquier/Comptable|Caissier/Vendeur|Mécanicien/Carrossier|Youtubeur/Influenceur|Agent secret/Détective"],
+["Sports","Football/Rugby|Tennis/Badminton|Basket/Handball|Natation/Plongée|Ski/Snowboard|Boxe/Judo|Cyclisme/Course à pied|Golf/Mini-golf|Surf/Planche à voile|Volley/Beach-volley|Escalade/Randonnée|Ping-pong/Squash|Karaté/Taekwondo|Patinage/Hockey sur glace|Équitation/Polo|Pétanque/Bowling|Formule 1/Rallye|Yoga/Pilates|Musculation/CrossFit|Skateboard/Roller|Marathon/Triathlon"],
+["Maison et objets","Canapé/Fauteuil|Lit/Hamac|Fourchette/Cuillère|Frigo/Congélateur|Four/Micro-ondes|Lampe/Bougie|Miroir/Fenêtre|Oreiller/Coussin|Douche/Baignoire|Brosse à dents/Peigne|Clé/Cadenas|Parapluie/Imperméable|Horloge/Réveil|Tapis/Paillasson|Aspirateur/Balai|Assiette/Bol|Verre/Tasse|Ciseaux/Couteau|Savon/Shampoing|Table/Bureau|Étagère/Armoire|Rideau/Volet|Télécommande/Manette"],
+["Vêtements et mode","Jean/Jogging|Chemise/T-shirt|Pull/Sweat|Robe/Jupe|Baskets/Bottes|Casquette/Bonnet|Écharpe/Cravate|Lunettes/Lentilles|Manteau/Doudoune|Short/Bermuda|Chaussettes/Collants|Sac à main/Sac à dos|Montre/Bracelet|Collier/Boucles d'oreilles|Pyjama/Peignoir|Ceinture/Bretelles|Gants/Moufles|Maillot de bain/Bikini|Talons/Ballerines|Costume/Smoking|Tongs/Sandales"],
+["Lieux","Plage/Piscine|Montagne/Volcan|École/Université|Hôpital/Pharmacie|Cinéma/Théâtre|Restaurant/Cantine|Supermarché/Marché|Aéroport/Gare|Musée/Château|Bibliothèque/Librairie|Zoo/Ferme|Parc/Jardin|Prison/Commissariat|Discothèque/Bar|Hôtel/Camping|Stade/Gymnase|Bureau/Usine|Boulangerie/Pâtisserie|Banque/Poste|Désert/Savane|Forêt/Jungle|Île/Péninsule|Phare/Port"],
+["Transports","Voiture/Taxi|Bus/Tramway|Train/Métro|Avion/Hélicoptère|Vélo/Trottinette|Moto/Scooter|Bateau/Voilier|Fusée/Navette spatiale|Camion/Camionnette|Paquebot/Ferry|Montgolfière/Dirigeable|Kayak/Canoë|Ambulance/Camion de pompiers|Téléphérique/Télésiège|Tracteur/Moissonneuse|Limousine/Décapotable|TGV/RER|Calèche/Charrette|Sous-marin/Jet-ski|Quad/Kart"],
+["Pays et villes","Paris/Londres|New York/Los Angeles|France/Belgique|Espagne/Portugal|Italie/Grèce|Japon/Chine|Brésil/Argentine|Canada/États-Unis|Maroc/Tunisie|Égypte/Turquie|Australie/Nouvelle-Zélande|Rome/Venise|Marseille/Nice|Lyon/Bordeaux|Suisse/Autriche|Mexique/Cuba|Inde/Thaïlande|Allemagne/Pays-Bas|Dubaï/Las Vegas|Tokyo/Séoul|Sénégal/Côte d'Ivoire|Suède/Norvège|Barcelone/Madrid"],
+["Nature et météo","Soleil/Lune|Pluie/Neige|Orage/Tempête|Arc-en-ciel/Aurore boréale|Nuage/Brouillard|Rivière/Cascade|Lac/Étang|Mer/Océan|Arbre/Buisson|Rose/Tulipe|Volcan/Geyser|Grêle/Verglas|Étoile/Planète|Sable/Galet|Désert/Banquise|Tornade/Ouragan|Grotte/Falaise|Feuille/Pétale|Coucher de soleil/Lever de soleil|Vague/Marée|Tournesol/Marguerite"],
+["Fêtes et événements","Noël/Nouvel An|Anniversaire/Fête surprise|Mariage/Fiançailles|Halloween/Carnaval|Pâques/Chandeleur|Saint-Valentin/Premier rendez-vous|Concert/Festival|Enterrement de vie de garçon/Crémaillère|Pique-nique/Barbecue|Réveillon/Soirée pyjama|Feu d'artifice/Pétard|Remise de diplôme/Bac|Coupe du monde/Jeux olympiques|Fête de la musique/14 juillet|Bal masqué/Soirée déguisée|Kermesse/Fête foraine|Brunch/Apéro|Cadeau/Surprise|Gâteau d'anniversaire/Bougies|Baby shower/Baptême"],
+["École et bureau","Stylo/Crayon|Cahier/Classeur|Gomme/Blanco|Tableau/Écran|Règle/Équerre|Cartable/Trousse|Récréation/Pause déjeuner|Examen/Contrôle|Professeur/Surveillant|Devoirs/Exposé|Vacances/Week-end|Ordinateur/Tablette|Agrafeuse/Trombone|Réunion/Entretien|Patron/Collègue|Imprimante/Photocopieuse|Calculatrice/Boulier|Dictionnaire/Encyclopédie|Diplôme/Bulletin|Stage/Alternance|Télétravail/Open space"],
+["Tech et internet","Instagram/TikTok|WhatsApp/Snapchat|YouTube/Twitch|Google/Wikipédia|Wi-Fi/Bluetooth|Clavier/Souris|Selfie/Photo de groupe|Emoji/GIF|Like/Commentaire|Mot de passe/Code PIN|Casque/Écouteurs|Console/PC gamer|Robot/Drone|Batterie/Chargeur|Email/SMS|Podcast/Radio|Intelligence artificielle/Algorithme|Virus/Bug|Appel vidéo/Message vocal|PlayStation/Xbox|Spotify/Deezer|Netflix/Disney+|Smartphone/Montre connectée"],
+["Musique","Guitare/Ukulélé|Piano/Orgue|Batterie/Tambour|Violon/Violoncelle|Trompette/Saxophone|Flûte/Clarinette|Rap/Slam|Rock/Métal|Jazz/Blues|Reggae/Zouk|Opéra/Comédie musicale|DJ/Producteur|Concert/Karaoké|Micro/Enceinte|Harpe/Lyre|Accordéon/Harmonica|Chorale/Orchestre|Vinyle/CD|Disco/Funk|Techno/House|Clip/Live"],
+["Films et séries","Harry Potter/Le Seigneur des anneaux|Star Wars/Star Trek|Titanic/Avatar|Le Roi Lion/Le Livre de la jungle|Friends/How I Met Your Mother|Game of Thrones/Vikings|La Casa de Papel/Lupin|Les Simpson/Les Griffin|Spider-Man/Batman|Shrek/L'Âge de glace|Astérix/Tintin|Pokémon/Digimon|One Piece/Naruto|Squid Game/Alice in Borderland|Toy Story/Monstres et Cie|Les Bronzés/Les Visiteurs|James Bond/Mission Impossible|Breaking Bad/Narcos|Stranger Things/Dark|Retour vers le futur/Interstellar|La Reine des neiges/Raiponce"],
+["Fantastique","Vampire/Loup-garou|Sorcière/Magicien|Fée/Elfe|Dragon/Licorne|Fantôme/Zombie|Pirate/Viking|Chevalier/Samouraï|Ninja/Espion|Roi/Prince|Princesse/Reine|Sirène/Nymphe|Robot/Cyborg|Extraterrestre/Monstre|Super-héros/Super-vilain|Ogre/Troll|Génie/Lutin|Père Noël/Lapin de Pâques|Momie/Squelette|Cowboy/Shérif|Baguette magique/Potion|Château hanté/Cimetière"],
+["Corps et santé","Main/Pied|Œil/Oreille|Bouche/Nez|Cœur/Poumon|Genou/Coude|Cheveux/Barbe|Dent/Langue|Doigt/Orteil|Rhume/Grippe|Pansement/Plâtre|Pilule/Sirop|Massage/Sieste|Épaule/Hanche|Cerveau/Crâne|Sourcil/Cil|Ongle/Peau|Hoquet/Éternuement|Bâillement/Fou rire|Béquilles/Fauteuil roulant|Piqûre/Prise de sang"],
+["Jeux et loisirs","Échecs/Dames|Monopoly/Uno|Puzzle/Lego|Cartes/Dés|Cache-cache/Chat perché|Sudoku/Mots croisés|Karaoké/Blind test|Bowling/Billard|Fléchettes/Baby-foot|Jeu vidéo/Jeu de société|Pêche/Chasse|Jardinage/Bricolage|Dessin/Peinture|Tricot/Couture|Escape game/Laser game|Toboggan/Balançoire|Trampoline/Château gonflable|Cerf-volant/Frisbee|Manège/Grande roue|Loto/Tombola|Mime/Charades"],
+["Science et espace","Terre/Mars|Lune/Satellite|Astronaute/Cosmonaute|Fusée/Station spatiale|Atome/Molécule|Microscope/Télescope|Météorite/Comète|Trou noir/Galaxie|Dinosaure/Mammouth|ADN/Cellule|Aimant/Boussole|Laboratoire/Observatoire|Gravité/Apesanteur|Jupiter/Saturne|Éclipse/Pleine lune|Fossile/Squelette|Chimie/Physique|Vaccin/Antibiotique|Volcan sous-marin/Séisme|Électricité/Foudre"],
+["Vacances et voyage","Valise/Sac de voyage|Passeport/Carte d'identité|Crème solaire/Parasol|Hôtel/Airbnb|Camping-car/Caravane|Croisière/Road trip|Souvenir/Carte postale|Guide touristique/Carte|Bronzage/Coup de soleil|Tente/Sac de couchage|Piscine/Toboggan aquatique|Tour Eiffel/Statue de la Liberté|Pyramide/Colisée|Snorkeling/Plongée|Safari/Zoo|Visa/Billet d'avion|Auberge de jeunesse/Gîte|Station de ski/Station balnéaire|Décalage horaire/Escale"],
+["Soirée entre amis","Cocktail/Shot|Boîte de nuit/Bar|Gueule de bois/Fatigue|Danse/Slow|Flirt/Rencard|Ex/Crush|Taxi/Uber|Pizza/Kebab|Videur/Barman|Glaçon/Paille|Jeu à boire/Action ou vérité|Playlist/DJ|Dress code/Tenue de soirée|Afterwork/Pot de départ|Tournée/Addition|Pote/Meilleur ami|Apéro/Brunch|Story Insta/Photo souvenir|Raclette party/Soirée crêpes"]
+];
+const LS={get(k,d){try{const v=localStorage.getItem('spy.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('spy.'+k,JSON.stringify(v))}catch(e){}}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/œ/g,'oe').replace(/[^a-z0-9]/g,'');
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const MINE="Mes mots";
+let S=Object.assign({players:[],mode:'uc',nuc:1,white:false,themes:DATA.map(t=>t[0]),timer:180},LS.get('settings',{}));
+let custom=LS.get('custom',[]),scores=LS.get('scores',{}),used=LS.get('used',[]);
+let G=null,tm={left:0,run:false,id:0};
+const save=()=>LS.set('settings',S);
+const themes=()=>{const t=DATA.map(([n,s])=>({n,p:s.split('|').map(x=>x.split('/'))}));if(custom.length)t.push({n:MINE,p:custom});return t};
+const ROLE={civ:'Civil',uc:'Undercover',spy:'Espion',white:'Mr White'};
+const AGENT='<svg viewBox="60 20 80 85" aria-hidden="true"><rect x="70" y="66" width="60" height="32" rx="10" fill="#1c1011"/><ellipse cx="88" cy="81" rx="8" ry="7" fill="#fff"/><ellipse cx="112" cy="81" rx="8" ry="7" fill="#fff"/><circle cx="89" cy="82" r="3.4" fill="#1c1011"/><circle cx="113" cy="82" r="3.4" fill="#1c1011"/><ellipse cx="100" cy="66" rx="38" ry="7" fill="#1c1011"/><path d="M72 64 Q74 28 88 26 Q100 32 112 26 Q126 28 128 64 Z" fill="#1c1011"/><path d="M73 52 L127 52 L128 62 L72 62 Z" fill="#d42a22"/></svg>';
+
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)}
+function maxIntr(){return Math.max(1,Math.ceil(S.players.length/2)-1)}
+function clampRoles(){const uc=S.mode==='uc';if(!uc)S.white=false;const mx=maxIntr();const w=S.white?1:0;const min=uc&&S.white?0:1;S.nuc=Math.max(min,Math.min(S.nuc,mx-w));if(S.nuc<min){S.white=false;S.nuc=1}}
+
+let step=0;const NST=6;
+function renderHome(){
+  clampRoles();const n=S.players.length,uc=S.mode==='uc';
+  $('pcount').textContent=n?`${n} joueur${n>1?'s':''}`:'';
+  $('plist').innerHTML=n?S.players.map((p,i)=>`<span class="chip">${esc(p)}<button data-rm="${i}" aria-label="Retirer ${esc(p)}">×</button></span>`).join(''):'<span class="hint" style="margin:0">Personne pour l\'instant.</span>';
+  document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));
+  $('iq').textContent=uc?'Combien d\'undercover ?':'Combien d\'espions ?';$('nuc').textContent=S.nuc;
+  $('ilabel').textContent=uc?(S.nuc>1?'undercover':'undercover'):(S.nuc>1?'espions':'espion');
+  $('wrow').style.display=uc?'':'none';$('white').setAttribute('aria-checked',S.white);
+  const civ=n-S.nuc-(S.white?1:0);$('civn').textContent=`${civ} civil${civ>1?'s':''} contre ${n-civ} intrus. Maximum ${maxIntr()} intrus pour ${n} joueurs.`;
+  const T=themes();
+  $('themes').innerHTML=T.map(t=>`<button class="chip${S.themes.includes(t.n)?' on':''}" data-th="${esc(t.n)}" aria-pressed="${S.themes.includes(t.n)}">${esc(t.n)} <small>${t.p.length}</small></button>`).join('');
+  const sel=T.filter(t=>S.themes.includes(t.n)),nb=sel.reduce((a,t)=>a+t.p.length,0),all=T.reduce((a,t)=>a+t.p.length,0);
+  $('wcount').textContent=`${sel.length} thème${sel.length>1?'s':''}, ${nb} paires de mots sur ${all}.`;
+  document.querySelectorAll('#timer [data-t]').forEach(b=>b.classList.toggle('on',+b.dataset.t===S.timer));
+  const ed=s=>`<button class="ghost" data-s="${s}">Modifier</button>`;
+  $('recap').innerHTML=[
+    ['Joueurs',S.players.map(esc).join(', '),0],
+    ['Mode',uc?'Undercover':'Espion',1],
+    ['Intrus',`${S.nuc} ${uc?'undercover':'espion'+(S.nuc>1?'s':'')}${S.white?' + Mr White':''}`,2],
+    ['Thèmes',sel.length===T.length?`Tous (${nb} paires)`:`${sel.map(t=>esc(t.n)).join(', ')||'Aucun'}`,3],
+    ['Chrono',S.timer?fmt(S.timer).replace(/:00$/,' min'):'Sans',4]
+  ].map(([k,v,s])=>`<li><span><small>${k}</small>${v}</span>${ed(s)}</li>`).join('');
+  const msg=step===0&&n<3?'Ajoute au moins 3 joueurs.':step===3&&!nb?'Choisis au moins un thème.':step===5&&(n<3||!nb)?'Il manque des joueurs ou des thèmes.':'';
+  $('snext').disabled=!!msg;$('gomsg').textContent=msg;
+  $('snext').textContent=step===NST-1?'Distribuer les rôles':'Suivant';
+  $('snum').textContent=`Étape ${step+1} sur ${NST}`;$('pbar').style.width=((step+1)/NST*100)+'%';
+  document.querySelectorAll('.st').forEach(e=>e.classList.toggle('on',+e.dataset.st===step));
+  save();
+}
+function goStep(s){step=Math.max(0,Math.min(NST-1,s));renderHome();show('setup');if(step===0)setTimeout(()=>$('pname').focus(),50)}
+
+function pickWord(){
+  const T=themes().filter(t=>S.themes.includes(t.n));let pool=[];
+  T.forEach(t=>t.p.forEach(p=>pool.push({t:t.n,p})));
+  let fresh=pool.filter(x=>!used.includes(x.p.join('/')));
+  if(!fresh.length){const keys=new Set(pool.map(x=>x.p.join('/')));used=used.filter(k=>!keys.has(k));fresh=pool}
+  const c=fresh[rnd(fresh.length)];used.push(c.p.join('/'));if(used.length>3000)used=used.slice(-2000);LS.set('used',used);
+  const sw=rnd(2);return{theme:c.t,civ:c.p[sw],und:c.p[1-sw]||c.p[0]};
+}
+function newGame(){
+  clampRoles();const w=pickWord(),n=S.players.length;const idx=shuffle([...Array(n).keys()]);const role=Array(n).fill('civ');
+  for(let k=0;k<S.nuc;k++)role[idx[k]]=S.mode==='uc'?'uc':'spy';
+  if(S.white)role[idx[S.nuc]]='white';
+  G={...w,mode:S.mode,roles:S.players.map((name,i)=>({name,role:role[i],alive:true})),i:0,round:1,seen:false};
+  deal();
+}
+function cardHTML(p,open){
+  if(!open)return`<div>${AGENT}<p class="w" style="font-size:26px">Touche pour voir</p><p class="lab">Vérifie que personne ne regarde.</p></div>`;
+  if(p.role==='white')return`<div><span class="stamp">Mr White</span><p class="w">Pas de mot</p><p class="lab">Écoute les autres et bluffe. Si on t'élimine, tu pourras deviner le mot.</p></div>`;
+  if(p.role==='spy')return`<div><span class="stamp">Espion</span><p class="lab">Thème</p><p class="w">${esc(G.theme)}</p><p class="lab">Fonds-toi dans la masse et devine le mot des autres.</p></div>`;
+  const w=p.role==='uc'?G.und:G.civ;
+  return`<div><p class="lab">Ton mot secret</p><p class="w">${esc(w)}</p>${G.mode==='spy'?'<p class="lab">Un espion se cache parmi vous.</p>':''}</div>`;
+}
+function deal(){
+  const p=G.roles[G.i];G.seen=false;
+  $('dnum').textContent=`Joueur ${G.i+1} / ${G.roles.length}`;$('dname').textContent=p.name;
+  $('card').innerHTML=cardHTML(p,false);$('card').dataset.open='0';
+  $('dnext').disabled=true;$('dnext').textContent=G.i===G.roles.length-1?'Cacher et commencer':'Cacher et passer';
+  show('deal');
+}
+function startRound(){
+  const al=G.roles.filter(r=>r.alive),ok=al.filter(r=>r.role!=='white');
+  G.starter=(ok.length?ok:al)[rnd((ok.length?ok:al).length)].name;
+  $('rnd').textContent='Tour '+G.round;$('starter').textContent=G.starter+' commence';
+  const si=G.roles.findIndex(r=>r.name===G.starter);const ord=[...G.roles.slice(si),...G.roles.slice(0,si)];
+  $('order').innerHTML=ord.map(r=>`<li class="${r.alive?'':'dead'}${r.name===G.starter?' first':''}">${esc(r.name)}${r.alive?'':`<span>${ROLE[r.role]}</span>`}</li>`).join('');
+  $('tbox').style.display=S.timer?'':'none';tReset();show('play');
+}
+function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function tDraw(){$('clock').textContent=tm.left>0?fmt(tm.left):'Temps écoulé';$('clock').classList.toggle('end',tm.left<=0);$('tgo').textContent=tm.run?'Pause':'Lancer'}
+function tReset(){clearInterval(tm.id);tm={left:S.timer,run:false,id:0};tDraw()}
+function tToggle(){
+  if(tm.run){clearInterval(tm.id);tm.run=false}else{if(tm.left<=0)tm.left=S.timer;tm.run=true;tm.id=setInterval(()=>{tm.left--;if(tm.left<=0){clearInterval(tm.id);tm.run=false;try{navigator.vibrate&&navigator.vibrate([300,100,300])}catch(e){}}tDraw()},1000)}
+  tDraw();
+}
+function renderVote(){$('vg').innerHTML=G.roles.map((r,i)=>r.alive?`<button data-v="${i}">${esc(r.name)}</button>`:'').join('');clearInterval(tm.id);tm.run=false;show('vote')}
+
+function sheet(html){$('sbox').innerHTML=html;$('sh').hidden=false;const f=$('sbox').querySelector('input,button');f&&f.focus()}
+function close(){$('sh').hidden=true}
+
+function eliminate(i){
+  const r=G.roles[i];r.alive=false;
+  const canGuess=r.role==='white'||r.role==='spy';
+  sheet(`<p style="margin:0">${esc(r.name)} était…</p><div class="who">${ROLE[r.role]}</div>
+  ${r.role==='civ'?'<p>Un innocent est tombé. Les intrus sont toujours là.</p>':r.role==='uc'?`<p>Bien vu ! Son mot était « ${esc(G.und)} ».</p>`:''}
+  ${canGuess?`<p>Dernière chance : ${esc(r.name)} peut gagner en devinant le mot des civils.</p><form id="gf"><input id="guess" placeholder="Le mot des civils" aria-label="Le mot des civils" autocomplete="off"><div class="acts"><button class="ghost" type="button" data-a="noguess">Passer</button><button class="btn" type="submit">Valider</button></div></form>`:'<div class="acts"><button class="btn" data-a="after">Continuer</button></div>'}`);
+  G.last=i;
+}
+function after(){
+  close();const al=G.roles.filter(r=>r.alive),intr=al.filter(r=>r.role!=='civ').length,civ=al.length-intr;
+  if(!intr)return finish('civ');if(civ<=intr)return finish('intr');
+  G.round++;startRound();
+}
+function finish(win,guesser){
+  close();clearInterval(tm.id);
+  const add=(n,p)=>scores[n]=(scores[n]||0)+p;
+  G.roles.forEach(r=>{if(win==='civ'&&r.role==='civ')add(r.name,2);if(win==='intr'&&(r.role==='uc'||r.role==='spy'))add(r.name,10);if(win==='intr'&&r.role==='white')add(r.name,6);if(win==='guess'&&r.name===guesser)add(r.name,r.role==='white'?6:10)});
+  LS.set('scores',scores);
+  const t={civ:['Les civils gagnent !','Tous les intrus ont été démasqués.'],intr:['Les intrus gagnent !','Ils sont restés cachés jusqu\'au bout.'],guess:[`${guesser} a deviné !`,'Victoire volée à la dernière seconde.']}[win];
+  $('wtitle').textContent=t[0];$('wsub').textContent=t[1];
+  $('ewords').innerHTML=`<div><small>Mot des civils</small><b>${esc(G.civ)}</b></div><div><small>${G.mode==='uc'?'Mot de l\'undercover':'Thème'}</small><b>${esc(G.mode==='uc'?G.und:G.theme)}</b></div>`;
+  $('eroles').innerHTML=G.roles.map(r=>`<li><span>${esc(r.name)}</span><span class="tag${r.role==='civ'?'':' x'}">${ROLE[r.role]}</span></li>`).join('');
+  renderScores($('escores'));show('end');
+}
+function renderScores(el){
+  const list=S.players.map(n=>[n,scores[n]||0]).sort((a,b)=>b[1]-a[1]);
+  el.innerHTML=list.length?list.map(([n,s])=>`<li><span>${esc(n)}</span><b>${s} pt${s>1?'s':''}</b></li>`).join(''):'<li>Aucun joueur.</li>';
+}
+const RULES=`<h3>Règles</h3>
+<ul><li>Chaque joueur prend le téléphone à son tour et découvre son mot en secret.</li>
+<li><b>Civils</b> : ils ont tous le même mot. Ils doivent repérer les intrus.</li>
+<li><b>Undercover</b> : il a un mot proche (ex. Chat / Lynx) et ne sait pas qu'il est différent.</li>
+<li><b>Espion</b> (mode Espion) : il sait qu'il est l'intrus et ne connaît que le thème.</li>
+<li><b>Mr White</b> : il n'a aucun mot et doit improviser.</li>
+<li>À tour de rôle, chacun donne un indice sur son mot, sans le dire. Puis on débat et on vote pour éliminer quelqu'un.</li>
+<li>Si un Mr White ou un espion est éliminé, il peut deviner le mot des civils pour gagner.</li>
+<li>Les civils gagnent quand tous les intrus sont éliminés. Les intrus gagnent s'ils sont aussi nombreux que les civils.</li></ul>
+<p><b>Points</b> : victoire des civils +2 chacun, undercover ou espion +10, Mr White +6.</p>
+<div class="acts"><button class="btn" data-a="close">Compris</button></div>`;
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+  if(b.dataset.rm!=null){S.players.splice(+b.dataset.rm,1);renderHome();return}
+  if(b.dataset.mode){S.mode=b.dataset.mode;renderHome();setTimeout(()=>goStep(2),220);return}
+  if(b.dataset.th){const t=b.dataset.th;S.themes=S.themes.includes(t)?S.themes.filter(x=>x!==t):[...S.themes,t];renderHome();return}
+  if(b.dataset.t){S.timer=+b.dataset.t;renderHome();setTimeout(()=>goStep(5),220);return}
+  if(b.dataset.s){goStep(+b.dataset.s);return}
+  if(b.dataset.v){const i=+b.dataset.v;sheet(`<h3>Éliminer ${esc(G.roles[i].name)} ?</h3><p>Son rôle sera révélé à tout le monde.</p><div class="acts"><button class="ghost" data-a="close">Annuler</button><button class="btn" data-a="kill" data-i="${i}">Éliminer</button></div>`);return}
+  if(b.dataset.peekp){const p=G.roles[+b.dataset.peekp];sheet(`<p style="margin:0">${esc(p.name)}, seul·e devant l'écran :</p><button class="secret" id="pk" style="margin:12px 0 0;min-height:240px" data-n="${b.dataset.peekp}">${cardHTML(p,false)}</button><div class="acts"><button class="btn" data-a="close">Cacher</button></div>`);return}
+  if(b.id==='pk'){b.innerHTML=cardHTML(G.roles[+b.dataset.n],true);return}
+  if(b.id==='card'){const o=b.dataset.open!=='1';b.dataset.open=o?'1':'0';b.innerHTML=cardHTML(G.roles[G.i],o);if(o){G.seen=true;$('dnext').disabled=false}return}
+  if(b.id==='white'){S.white=!S.white;if(S.white&&S.nuc+1>maxIntr())S.nuc=Math.max(0,maxIntr()-1);renderHome();return}
+  switch(a){
+    case 'minus':S.nuc--;if(S.nuc<(S.mode==='uc'&&S.white?0:1))S.nuc++;renderHome();break;
+    case 'plus':if(S.nuc+(S.white?1:0)<maxIntr())S.nuc++;renderHome();break;
+    case 'all':S.themes=themes().map(t=>t.n);renderHome();break;
+    case 'none':S.themes=[];renderHome();break;
+    case 'replay':newGame();break;
+    case 'play':goStep(0);break;
+    case 'snext':if(step===NST-1)newGame();else goStep(step+1);break;
+    case 'sprev':if(step===0)show('home');else goStep(step-1);break;
+    case 'next':if(G.i<G.roles.length-1){G.i++;deal()}else startRound();break;
+    case 'tgo':tToggle();break;case 'treset':tReset();break;
+    case 'tovote':renderVote();break;case 'back':show('play');break;
+    case 'kill':close();eliminate(+b.dataset.i);break;
+    case 'after':case 'noguess':after();break;
+    case 'peek':sheet(`<h3>Qui veut revoir son mot ?</h3><div class="vg">${G.roles.map((r,i)=>r.alive?`<button data-peekp="${i}">${esc(r.name)}</button>`:'').join('')}</div><div class="acts"><button class="ghost" data-a="close">Fermer</button></div>`);break;
+    case 'rules':sheet(RULES);break;
+    case 'scores':{sheet(`<h3>Scores</h3><ul class="rl" id="sl"></ul><div class="acts"><button class="ghost" data-a="rscore">Remettre à zéro</button><button class="btn" data-a="close">Fermer</button></div>`);renderScores($('sl'));break}
+    case 'rscore':scores={};LS.set('scores',scores);renderScores($('sl'));break;
+    case 'quit':sheet(`<h3>Quitter la partie ?</h3><p>La partie en cours sera abandonnée. Les mots étaient « ${esc(G.civ)} » et « ${esc(G.mode==='uc'?G.und:G.theme)} ».</p><div class="acts"><button class="ghost" data-a="close">Continuer</button><button class="btn" data-a="home">Menu</button></div>`);break;
+    case 'home':close();clearInterval(tm.id);step=0;renderHome();show('home');break;
+    case 'custom':sheet(`<h3>Mes mots</h3><p>Une paire par ligne : le mot des civils, puis le mot de l'undercover, séparés par une barre /.</p><textarea id="cw" rows="8" placeholder="Netflix / Prime Video&#10;Mamie / Papi">${esc(custom.map(p=>p.join(' / ')).join('\n'))}</textarea><div class="acts"><button class="ghost" data-a="close">Annuler</button><button class="btn" data-a="savec">Enregistrer</button></div>`);break;
+    case 'savec':{custom=$('cw').value.split('\n').map(l=>l.split(/[\/;,]/).map(x=>x.trim()).filter(Boolean)).filter(p=>p.length>=2).map(p=>[p[0],p[1]]);LS.set('custom',custom);if(custom.length&&!S.themes.includes(MINE))S.themes.push(MINE);if(!custom.length)S.themes=S.themes.filter(x=>x!==MINE);close();renderHome();break}
+    case 'close':close();break;
+  }
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id==='addf'){const v=$('pname').value.trim();if(v&&!S.players.some(p=>p.toLowerCase()===v.toLowerCase())&&S.players.length<20){S.players.push(v);$('pname').value='';renderHome()}$('pname').focus()}
+  if(e.target.id==='gf'){const g=norm($('guess').value),ok=g&&(g===norm(G.civ)||g===norm(G.civ).replace(/s$/,'')||g.replace(/s$/,'')===norm(G.civ));
+    if(ok)finish('guess',G.roles[G.last].name);else{const el=$('sbox');el.querySelector('form').outerHTML=`<p>Raté ! Ce n'était pas « ${esc($('guess').value)} ».</p><div class="acts"><button class="btn" data-a="after">Continuer</button></div>`}}
+});
+$('sh').addEventListener('click',e=>{if(e.target.id==='sh')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sh').hidden)close()});
+renderHome();
+try{if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>

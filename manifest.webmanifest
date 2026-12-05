@@ -1,0 +1,17 @@
+{
+  "name": "Spy – jeu de l'intrus",
+  "short_name": "Spy",
+  "description": "Jeu d'ambiance : tout le monde a le même mot, sauf l'intrus. Un seul téléphone.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#d42a22",
+  "theme_color": "#d42a22",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
